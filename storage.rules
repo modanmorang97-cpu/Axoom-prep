@@ -1,0 +1,44 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedGmail() {
+      return isSignedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+
+    function isOwner() {
+      return isVerifiedGmail()
+        && request.auth.token.email == 'modanmorang97@gmail.com';
+    }
+
+    function isImageUpload() {
+      return request.resource != null
+        && request.resource.size < 2 * 1024 * 1024
+        && request.resource.contentType.matches('image/(png|jpeg|jpg|webp|gif)');
+    }
+
+    // Owner payment QR codes: publicly readable by students, writable ONLY by Owner
+    match /payment_qrs/{fileName} {
+      allow read: if true;
+      allow create, update: if isOwner() && isImageUpload();
+      allow delete: if isOwner();
+    }
+
+    // Student payment proofs: readable by Owner or the uploading student only
+    match /payment_proofs/{userId}/{fileName} {
+      allow read: if isOwner() || (isSignedIn() && request.auth.uid == userId);
+      allow create: if isVerifiedGmail() && request.auth.uid == userId && isImageUpload();
+      allow update, delete: if isOwner();
+    }
+
+    // Deny everything else by default
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

@@ -1,0 +1,288 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedGmail() {
+      return isSignedIn()
+        && request.auth.token.email is string
+        && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerEmail() {
+      return isVerifiedGmail() && request.auth.token.email == 'modanmorang97@gmail.com';
+    }
+
+    function isAdmin() {
+      return isOwnerEmail()
+        || (isVerifiedGmail() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isActiveSubscriber() {
+      return isVerifiedGmail()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.isSubscribed == true
+        && !(get(/databases/$(database)/documents/users/$(request.auth.uid)).data.blocked == true)
+        && (
+          !('subscriptionExpiresAt' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data)
+          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.subscriptionExpiresAt == null
+          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.subscriptionExpiresAt == 0
+          || request.time.toMillis() < get(/databases/$(database)/documents/users/$(request.auth.uid)).data.subscriptionExpiresAt
+        );
+    }
+
+    // Trusted Admin registry (Owner-only writes; no privilege escalation or public bypasses)
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && (request.auth.uid == adminId || isAdmin());
+      allow list: if isOwnerEmail();
+      allow create, update, delete: if isOwnerEmail();
+    }
+
+    // Student profiles - Owner controls subscription, role, device lock, and block status
+    match /users/{userId} {
+      allow get: if (isSignedIn() && request.auth.uid == userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && request.auth.uid == userId
+        && request.resource.data.role == 'student'
+        && request.resource.data.isSubscribed == false
+        && !(request.resource.data.blocked == true)
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 120;
+      allow update: if isAdmin()
+        || (isSignedIn()
+          && request.auth.uid == userId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'phone', 'targetExam', 'updatedAt']));
+      allow delete: if isAdmin();
+    }
+
+    // Canonical Gmail accounts mirror (server-authoritative; Owner-only writes)
+    match /student_accounts/{emailKey} {
+      allow get: if isAdmin()
+        || (isVerifiedGmail() && (resource == null || resource.data.uid == request.auth.uid || emailKey == request.auth.token.email));
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Manual UPI Payment Requests (students create ONLY with status == 'pending'; Owner verifies & approves)
+    match /payment_requests/{paymentId} {
+      allow get: if isAdmin()
+        || (isVerifiedGmail() && resource != null && (resource.data.uid == request.auth.uid || resource.data.email == request.auth.token.email));
+      allow list: if isAdmin();
+      allow create: if isVerifiedGmail()
+        && request.resource.data.keys().hasAll(['id', 'email', 'uid', 'planId', 'amountInr', 'transactionRef', 'status', 'activationApplied'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.status == 'pending'
+        && request.resource.data.activationApplied == false
+        && request.resource.data.amountInr is number
+        && request.resource.data.amountInr > 0;
+      allow update, delete: if isAdmin();
+    }
+
+    // Device Change Requests (students request ONLY with status == 'pending'; Owner approves/rejects)
+    match /device_change_requests/{requestId} {
+      allow get: if isAdmin()
+        || (isVerifiedGmail() && resource != null && (resource.data.uid == request.auth.uid || resource.data.email == request.auth.token.email));
+      allow list: if isAdmin();
+      allow create: if isVerifiedGmail()
+        && request.resource.data.keys().hasAll(['id', 'email', 'uid', 'requestedDeviceId', 'status', 'requestedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.status == 'pending';
+      allow update, delete: if isAdmin();
+    }
+
+    // Subscription config (public plans/UPI/QR/helpline read, Owner-only write)
+    match /subscription_config/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Audit activity logs (Owner-only)
+    match /activity_logs/{logId} {
+      allow read, create, update, delete: if isAdmin();
+    }
+
+    // Questions collection: Set 1 Free Demo is open; Set >= 2 requires Admin or Active Subscriber; Admin-only write
+    match /questions/{questionId} {
+      allow read: if !('testSetNumber' in resource.data)
+        || resource.data.testSetNumber == 1
+        || isAdmin()
+        || isActiveSubscriber();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasAll(['id', 'category', 'qEn', 'a']);
+      allow delete: if isAdmin();
+    }
+
+    // Backups collection (Admin-only)
+    match /backups/{backupId} {
+      allow read, write: if isAdmin();
+    }
+
+    // Exam settings collection (readable for timer/marking metadata, Owner-only writes)
+    match /settings/{docId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Test Results & Scoreboards collection (public leaderboard without PII; validated creates)
+    match /results/{resultId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasAll(['id', 'category', 'score', 'totalQuestions', 'accuracy'])
+        && request.resource.data.keys().size() <= 40
+        && !('email' in request.resource.data)
+        && !('phone' in request.resource.data)
+        && request.resource.data.score is number
+        && request.resource.data.totalQuestions is number
+        && request.resource.data.totalQuestions > 0
+        && request.resource.data.totalQuestions <= 500
+        && request.resource.data.accuracy is number
+        && request.resource.data.accuracy >= 0
+        && request.resource.data.accuracy <= 100
+        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 100));
+      allow update, delete: if isAdmin();
+    }
+
+    // Permanent Daily AI Test Sets (Free public access preserved; Admin-only writes)
+    match /daily_tests/{testDocId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasAll(['subject', 'testNumber', 'questions'])
+        && request.resource.data.questions is list;
+      allow delete: if isAdmin();
+    }
+
+    // Daily AI Test Student Results (no PII; validated creates)
+    match /daily_results/{resultId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasAll(['id', 'subject', 'testNumber', 'score', 'totalQuestions'])
+        && request.resource.data.keys().size() <= 35
+        && !('email' in request.resource.data)
+        && !('phone' in request.resource.data)
+        && request.resource.data.score is number
+        && request.resource.data.totalQuestions is number
+        && request.resource.data.totalQuestions > 0
+        && request.resource.data.totalQuestions <= 300;
+      allow update, delete: if isAdmin();
+    }
+
+    // AI Automatic PDF-Pattern Blueprints (Admin-only writes)
+    match /ai_mock_patterns/{patternId} {
+      allow read: if isAdmin() || isActiveSubscriber();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasAll(['id', 'name', 'totalQuestions', 'topicBreakdown'])
+        && request.resource.data.topicBreakdown is list;
+      allow delete: if isAdmin();
+    }
+
+    // AI Automatic Sequential Complete Mock Papers (Admin & Active Subscribers read, Admin-only writes)
+    match /ai_mock_tests/{testDocId} {
+      allow read: if isAdmin() || isActiveSubscriber();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasAll(['id', 'patternId', 'testNumber', 'questions'])
+        && request.resource.data.questions is list;
+      allow delete: if isAdmin();
+    }
+
+    // AI Automatic Mock Test Student Results (no PII; validated creates)
+    match /ai_mock_results/{resultId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasAll(['id', 'patternId', 'testId', 'testNumber', 'score', 'totalQuestions'])
+        && request.resource.data.keys().size() <= 35
+        && !('email' in request.resource.data)
+        && !('phone' in request.resource.data)
+        && request.resource.data.score is number
+        && request.resource.data.totalQuestions is number
+        && request.resource.data.totalQuestions > 0
+        && request.resource.data.totalQuestions <= 500;
+      allow update, delete: if isAdmin();
+    }
+
+    // Legacy /orders collection hardened (Owner or owning user read; pending-only create; Owner-only update/delete)
+    match /orders/{orderId} {
+      allow get: if isAdmin() || (isSignedIn() && resource != null && resource.data.userId == request.auth.uid);
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasAll(['userId', 'planId', 'amount', 'status'])
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.status == 'pending';
+      allow update, delete: if isAdmin();
+    }
+
+    // Server-encrypted AI Provider Vault (Owner-only)
+    match /ai_provider_vault/{docId} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasAll(['encryptedVaultBlob', 'updatedAt'])
+        && request.resource.data.encryptedVaultBlob is string
+        && request.resource.data.encryptedVaultBlob.size() > 10
+        && request.resource.data.encryptedVaultBlob.size() < 4096
+        && request.resource.data.updatedAt is number;
+      allow delete: if isAdmin();
+    }
+
+    // All Assam Free Test Sets (publicly readable; Admin-only writes)
+    match /all_assam_free_tests/{testId} {
+      allow read: if true;
+      allow create, update: if isAdmin()
+        && testId is string && testId.size() <= 128 && testId.matches('^[a-zA-Z0-9_\\-]+$')
+        && request.resource.data.keys().hasAll(['id', 'category', 'setNumber', 'title', 'questions'])
+        && request.resource.data.questions is list;
+      allow delete: if isAdmin();
+    }
+
+    // All Assam Free Test Student Results (no PII; validated creates)
+    match /all_assam_free_results/{resultId} {
+      allow read: if true;
+      allow create: if resultId is string && resultId.size() <= 128 && resultId.matches('^[a-zA-Z0-9_\\-]+$')
+        && request.resource.data.keys().hasAll(['id', 'freeTestId', 'category', 'setNumber', 'studentName', 'score', 'totalQuestions'])
+        && request.resource.data.keys().size() <= 35
+        && !('email' in request.resource.data)
+        && !('phone' in request.resource.data)
+        && request.resource.data.studentName is string
+        && request.resource.data.studentName.size() <= 100
+        && request.resource.data.score is number
+        && request.resource.data.totalQuestions is number
+        && request.resource.data.totalQuestions > 0
+        && request.resource.data.totalQuestions <= 500;
+      allow update, delete: if isAdmin();
+    }
+
+    // Recoverable deleted individual questions (Owner/Admin only)
+    match /deleted_questions_trash/{questionId} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasAll(['id', 'category', 'deletedAt', 'question'])
+        && request.resource.data.deletedAt is number;
+      allow delete: if isAdmin();
+    }
+
+    // Version-tracked database migration ledger (Admin read/create/update; Owner-only delete)
+    match /system_migrations/{migrationId} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasAll(['id', 'version', 'name', 'appliedAt', 'status'])
+        && request.resource.data.version is number;
+      allow delete: if isOwnerEmail();
+    }
+
+    // Pre-update full snapshot metadata (Admin read/create/update; Owner-only delete)
+    match /system_snapshots/{snapshotId} {
+      allow read: if isAdmin();
+      allow create, update: if isAdmin()
+        && request.resource.data.keys().hasAll(['id', 'filename', 'createdAt', 'schemaVersion'])
+        && request.resource.data.createdAt is number;
+      allow delete: if isOwnerEmail();
+    }
+
+    // Connection test document (read-only startup probe)
+    match /test/{docId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+  }
+}

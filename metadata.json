@@ -1,0 +1,6 @@
+{
+  "name": "Axom Prep — Mock Test & Reasoning Photo AI",
+  "description": "Comprehensive Assam competitive exam preparation app for Assam Police SI, Constable, ADRE Grade III & IV with visual Reasoning question & answer diagrams, mock tests, and AI question solver.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,911 @@
+{
+  "entities": {
+    "StudentProfile": {
+      "title": "StudentProfile",
+      "description": "Student user profile containing contact info, target exam, and subscription status",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "description": "Student full name",
+          "maxLength": 100
+        },
+        "phone": {
+          "type": "string",
+          "description": "Student 10-digit mobile phone number",
+          "maxLength": 20
+        },
+        "targetExam": {
+          "type": "string",
+          "description": "Selected target exam for Assam recruitment",
+          "maxLength": 100
+        },
+        "isSubscribed": {
+          "type": "boolean",
+          "description": "Whether the student has active premium subscription"
+        },
+        "subscriptionPlan": {
+          "type": "string",
+          "description": "Active subscription plan name (e.g. 12-Month Google Play VIP)",
+          "maxLength": 100
+        },
+        "subscriptionExpiresAt": {
+          "type": "string",
+          "description": "ISO timestamp when premium subscription expires",
+          "maxLength": 50
+        },
+        "role": {
+          "type": "string",
+          "description": "User role",
+          "enum": ["student", "admin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Profile creation timestamp",
+          "maxLength": 50
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Profile last update timestamp",
+          "maxLength": 50
+        }
+      },
+      "required": ["name", "phone", "role"]
+    },
+    "Question": {
+      "title": "Question",
+      "description": "Bilingual mock test question created by the owner Modan Morang",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique question identifier",
+          "maxLength": 128
+        },
+        "category": {
+          "type": "string",
+          "description": "Exam subject or post category",
+          "maxLength": 60
+        },
+        "subject": {
+          "type": "string",
+          "description": "Optional subject label",
+          "maxLength": 120
+        },
+        "difficulty": {
+          "type": "string",
+          "description": "Question difficulty level",
+          "enum": ["Easy", "Moderate", "Difficult", "Hard", "Exam-Level", "Mixed"]
+        },
+        "topic": {
+          "type": "string",
+          "description": "Specific topic or syllabus area",
+          "maxLength": 60
+        },
+        "qEn": {
+          "type": "string",
+          "description": "Question text in English",
+          "maxLength": 5000
+        },
+        "qAs": {
+          "type": "string",
+          "description": "Question text in Assamese",
+          "maxLength": 5000
+        },
+        "a": {
+          "type": "number",
+          "description": "Zero-based index of correct option (0 to 3)"
+        },
+        "eEn": {
+          "type": "string",
+          "description": "Detailed explanation in English",
+          "maxLength": 5000
+        },
+        "eAs": {
+          "type": "string",
+          "description": "Detailed explanation in Assamese",
+          "maxLength": 5000
+        },
+        "oEn": {
+          "type": "array",
+          "description": "Four options in English",
+          "items": {
+            "type": "string",
+            "maxLength": 1500
+          }
+        },
+        "oAs": {
+          "type": "array",
+          "description": "Four options in Assamese",
+          "items": {
+            "type": "string",
+            "maxLength": 1500
+          }
+        },
+        "qNum": {
+          "type": "number",
+          "description": "Serial question number within paper or set"
+        },
+        "testSetNumber": {
+          "type": "number",
+          "description": "Assigned mock test set number"
+        },
+        "isRC": {
+          "type": "boolean",
+          "description": "Whether question belongs to Reading Comprehension"
+        },
+        "passageId": {
+          "type": "string",
+          "description": "Shared passage identifier",
+          "maxLength": 128
+        },
+        "passageTitle": {
+          "type": "string",
+          "description": "Reading comprehension passage title",
+          "maxLength": 300
+        },
+        "passageEn": {
+          "type": "string",
+          "description": "Reading comprehension passage text in English",
+          "maxLength": 20000
+        },
+        "passageAs": {
+          "type": "string",
+          "description": "Reading comprehension passage text in Assamese",
+          "maxLength": 20000
+        },
+        "passageRange": {
+          "type": "string",
+          "description": "Question range for the passage",
+          "maxLength": 100
+        },
+        "qPhoto": {
+          "type": "string",
+          "description": "Base64 JPEG or SVG data URI for question figure/diagram",
+          "maxLength": 900000
+        },
+        "oPhoto": {
+          "type": "array",
+          "description": "Array of up to 4 Base64 JPEG or SVG data URIs for options A-D",
+          "items": {
+            "type": "string",
+            "maxLength": 450000
+          }
+        },
+        "aPhoto": {
+          "type": "string",
+          "description": "Base64 JPEG or SVG data URI for solution/answer diagram",
+          "maxLength": 900000
+        },
+        "passagePhoto": {
+          "type": "string",
+          "description": "Base64 JPEG or SVG data URI for passage image",
+          "maxLength": 900000
+        },
+        "createdAt": {
+          "type": "number",
+          "description": "Timestamp in milliseconds"
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Timestamp in milliseconds"
+        }
+      },
+      "required": ["id", "category", "qEn", "a"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "System admin record to verify elevated privileges",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "Admin email address",
+          "maxLength": 100
+        },
+        "role": {
+          "type": "string",
+          "description": "Admin role identifier",
+          "enum": ["admin", "superadmin"]
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Creation timestamp",
+          "maxLength": 50
+        }
+      },
+      "required": ["email", "role"]
+    },
+    "SubscriptionOrder": {
+      "title": "SubscriptionOrder",
+      "description": "Subscription order record for Google Play Billing and UPI payments",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "User UID who made the purchase",
+          "maxLength": 128
+        },
+        "planId": {
+          "type": "string",
+          "description": "Product SKU e.g. axom_prep_yearly_499",
+          "maxLength": 64
+        },
+        "amount": {
+          "type": "number",
+          "description": "Amount in INR"
+        },
+        "currency": {
+          "type": "string",
+          "description": "Currency code e.g. INR",
+          "maxLength": 10
+        },
+        "provider": {
+          "type": "string",
+          "description": "Payment gateway e.g. google_play_billing or upi_direct",
+          "enum": ["google_play_billing", "upi_direct", "admin_gift"]
+        },
+        "purchaseToken": {
+          "type": "string",
+          "description": "Google Play purchase token or UPI transaction UTR",
+          "maxLength": 256
+        },
+        "status": {
+          "type": "string",
+          "description": "Payment order status",
+          "enum": ["completed", "pending", "failed"]
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Order creation timestamp",
+          "maxLength": 50
+        }
+      },
+      "required": ["userId", "planId", "amount", "status"]
+    },
+    "QuestionBackup": {
+      "title": "QuestionBackup",
+      "description": "Automatic full backup snapshot of questions and answers",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique backup ID",
+          "maxLength": 128
+        },
+        "totalQuestions": {
+          "type": "number",
+          "description": "Total preserved questions count"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Backup timestamp ISO string",
+          "maxLength": 50
+        },
+        "author": {
+          "type": "string",
+          "description": "Backup creator",
+          "maxLength": 100
+        }
+      },
+      "required": ["id", "totalQuestions", "createdAt"]
+    },
+    "ExamSettings": {
+      "title": "ExamSettings",
+      "description": "Global and section-wise flexible exam configurations",
+      "type": "object",
+      "properties": {
+        "time": {
+          "type": "number",
+          "description": "Timer in minutes"
+        },
+        "count": {
+          "type": "number",
+          "description": "Total question count"
+        },
+        "correct": {
+          "type": "number",
+          "description": "Default marks for correct answer"
+        },
+        "negative": {
+          "type": "number",
+          "description": "Default negative marks deduction"
+        },
+        "rcMarks": {
+          "type": "number",
+          "description": "Reading comprehension marks per question"
+        },
+        "rcNegative": {
+          "type": "number",
+          "description": "Reading comprehension negative marks deduction"
+        },
+        "customSubjects": {
+          "type": "array",
+          "description": "Owner-defined custom subjects synced across devices"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Last updated timestamp",
+          "maxLength": 50
+        }
+      },
+      "required": ["time", "count", "correct", "negative"]
+    },
+    "TestResult": {
+      "title": "TestResult",
+      "description": "Independent mock test result and scoreboard entry strictly scoped to one exam category",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique result ID",
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "description": "Student display name",
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "description": "Exact exam category e.g. Grade III|Graduation, Grade III|Higher Secondary, Grade IV|Matriculation, Grade IV|Class VIII",
+          "maxLength": 60
+        },
+        "score": {
+          "type": "number",
+          "description": "Obtained marks"
+        },
+        "maxScore": {
+          "type": "number",
+          "description": "Maximum possible marks"
+        },
+        "totalQuestions": {
+          "type": "number",
+          "description": "Total questions in test"
+        },
+        "accuracy": {
+          "type": "number",
+          "description": "Accuracy percentage"
+        },
+        "date": {
+          "type": "string",
+          "description": "Formatted date string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "number",
+          "description": "Timestamp in milliseconds"
+        }
+      },
+      "required": ["id", "category", "score", "totalQuestions", "accuracy"]
+    },
+    "DailyTestSet": {
+      "title": "DailyTestSet",
+      "description": "Permanent bilingual daily AI mock test set saved in Cloud Firestore without overwriting or auto-deleting",
+      "type": "object",
+      "properties": {
+        "docId": {
+          "type": "string",
+          "description": "Canonical document key {subject}__test_{testNumber}",
+          "maxLength": 128
+        },
+        "subject": {
+          "type": "string",
+          "description": "Daily test subject identifier",
+          "enum": ["GK", "Mathematics", "English", "Reasoning", "CurrentAffairs"]
+        },
+        "testNumber": {
+          "type": "number",
+          "description": "Sequential test number within subject"
+        },
+        "title": {
+          "type": "string",
+          "description": "English test title",
+          "maxLength": 200
+        },
+        "titleAs": {
+          "type": "string",
+          "description": "Assamese test title",
+          "maxLength": 200
+        },
+        "batchDate": {
+          "type": "string",
+          "description": "IST creation date YYYY-MM-DD",
+          "maxLength": 20
+        },
+        "editedByAdmin": {
+          "type": "boolean",
+          "description": "True if modified or locked by Admin"
+        },
+        "questions": {
+          "type": "array",
+          "description": "Array of bilingual daily questions with options, answers, and Class-V explanations"
+        },
+        "generatedAt": {
+          "type": "number",
+          "description": "Generation timestamp in milliseconds"
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Last update timestamp in milliseconds"
+        }
+      },
+      "required": ["subject", "testNumber", "questions"]
+    },
+    "DailyTestResult": {
+      "title": "DailyTestResult",
+      "description": "Student attempt score entry for a daily bilingual AI test",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique daily result ID",
+          "maxLength": 128
+        },
+        "date": {
+          "type": "string",
+          "description": "IST test date",
+          "maxLength": 20
+        },
+        "subject": {
+          "type": "string",
+          "description": "Daily subject",
+          "maxLength": 40
+        },
+        "testNumber": {
+          "type": "number",
+          "description": "Attempted test number"
+        },
+        "studentName": {
+          "type": "string",
+          "description": "Student name",
+          "maxLength": 120
+        },
+        "score": {
+          "type": "number",
+          "description": "Score obtained"
+        },
+        "totalQuestions": {
+          "type": "number",
+          "description": "Question count"
+        },
+        "accuracy": {
+          "type": "number",
+          "description": "Accuracy percentage"
+        },
+        "createdAt": {
+          "type": "number",
+          "description": "Timestamp in milliseconds"
+        }
+      },
+      "required": ["id", "subject", "testNumber", "score", "totalQuestions"]
+    },
+    "AutoMockPattern": {
+      "title": "AutoMockPattern",
+      "description": "Exam pattern blueprint extracted by AI from an uploaded demo or official PDF paper or custom topic builder",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 200 },
+        "nameAs": { "type": "string", "maxLength": 200 },
+        "examType": { "type": "string", "maxLength": 120 },
+        "targetCategory": { "type": "string", "maxLength": 120 },
+        "sourceFileName": { "type": "string", "maxLength": 200 },
+        "totalQuestions": { "type": "number" },
+        "timeMinutes": { "type": "number" },
+        "positiveMarks": { "type": "number" },
+        "negativeMarks": { "type": "number" },
+        "totalMaxMarks": { "type": "number" },
+        "nextTestNumber": { "type": "number" },
+        "useCustomBlueprint": { "type": "boolean" },
+        "masterTemplateAnalyzed": { "type": "boolean" },
+        "questionOrderMode": { "type": "string", "maxLength": 16 },
+        "masterSectionOrder": { "type": "array" },
+        "customPaperLabel": { "type": "string", "maxLength": 200 },
+        "saveDestination": { "type": "object" },
+        "customCommand": { "type": "string", "maxLength": 2000 },
+        "subjectTotals": { "type": "object" },
+        "subjectMarks": { "type": "object" },
+        "passagePlans": { "type": "array" },
+        "tetConfig": { "type": "object" },
+        "editedByAdmin": { "type": "boolean" },
+        "topicBreakdown": { "type": "array" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["id", "name", "totalQuestions", "topicBreakdown"]
+    },
+    "AutoMockTestPaper": {
+      "title": "AutoMockTestPaper",
+      "description": "Sequential complete bilingual AI mock test paper with progressively increasing difficulty, variable marks, passages, and resume tracking",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "patternId": { "type": "string", "maxLength": 128 },
+        "patternName": { "type": "string", "maxLength": 200 },
+        "targetCategory": { "type": "string", "maxLength": 120 },
+        "testNumber": { "type": "number" },
+        "publishedSetNumber": { "type": "number" },
+        "customPaperLabel": { "type": "string", "maxLength": 200 },
+        "saveDestination": { "type": "object" },
+        "title": { "type": "string", "maxLength": 200 },
+        "titleAs": { "type": "string", "maxLength": 200 },
+        "difficultyLevel": { "type": "number" },
+        "difficultyLabel": { "type": "string", "maxLength": 120 },
+        "difficultyLabelAs": { "type": "string", "maxLength": 120 },
+        "targetQuestionCount": { "type": "number" },
+        "timeMinutes": { "type": "number" },
+        "positiveMarks": { "type": "number" },
+        "negativeMarks": { "type": "number" },
+        "totalMaxMarks": { "type": "number" },
+        "questionOrderMode": { "type": "string", "maxLength": 16 },
+        "subjectTotals": { "type": "object" },
+        "subjectMarks": { "type": "object" },
+        "passagePlans": { "type": "array" },
+        "tetConfig": { "type": "object" },
+        "topicProgressReport": { "type": "array" },
+        "paperStatus": { "type": "string", "maxLength": 32 },
+        "pausedReason": { "type": "string", "maxLength": 40 },
+        "stoppedAtQuestion": { "type": "number" },
+        "pausedAt": { "type": "number" },
+        "lastSavedAt": { "type": "number" },
+        "isComplete": { "type": "boolean" },
+        "isDraft": { "type": "boolean" },
+        "approvedByAdmin": { "type": "boolean" },
+        "isUploadedSourcePaper": { "type": "boolean" },
+        "editedByAdmin": { "type": "boolean" },
+        "difficultyVerificationSummary": { "type": "object" },
+        "generationMetrics": { "type": "object" },
+        "questions": { "type": "array" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["id", "patternId", "testNumber", "questions"]
+    },
+    "AutoMockResult": {
+      "title": "AutoMockResult",
+      "description": "Student attempt result for an AI Automatic Mock Test paper",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "patternId": { "type": "string", "maxLength": 128 },
+        "testId": { "type": "string", "maxLength": 128 },
+        "testNumber": { "type": "number" },
+        "studentName": { "type": "string", "maxLength": 120 },
+        "score": { "type": "number" },
+        "totalQuestions": { "type": "number" },
+        "accuracy": { "type": "number" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["id", "patternId", "testId", "testNumber", "score", "totalQuestions"]
+    },
+    "AiProviderVault": {
+      "title": "AiProviderVault",
+      "description": "Server-encrypted AES-256-GCM AI provider vault blob storing TokenRex configuration safely across redeployments without exposing raw API keys",
+      "type": "object",
+      "properties": {
+        "encryptedVaultBlob": { "type": "string", "maxLength": 4096 },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["encryptedVaultBlob", "updatedAt"]
+    },
+    "AllAssamFreeTestSet": {
+      "title": "AllAssamFreeTestSet",
+      "description": "Free public All Assam test set assembled from subscription papers or Custom/TET AI Builder across SI, Constable, ADRE, and Assam TET",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "category": { "type": "string", "maxLength": 60 },
+        "setNumber": { "type": "number" },
+        "title": { "type": "string", "maxLength": 200 },
+        "titleAs": { "type": "string", "maxLength": 200 },
+        "desc": { "type": "string", "maxLength": 500 },
+        "timeMinutes": { "type": "number" },
+        "positiveMarks": { "type": "number" },
+        "negativeMarks": { "type": "number" },
+        "rcMarks": { "type": "number" },
+        "rcNegative": { "type": "number" },
+        "sourceType": { "type": "string", "enum": ["subscription_pull", "ai_custom", "ai_tet", "manual"] },
+        "sourceSummary": { "type": "string", "maxLength": 500 },
+        "tetLevel": { "type": "string", "enum": ["LP", "UP"] },
+        "editedByAdmin": { "type": "boolean" },
+        "questions": { "type": "array" },
+        "createdAt": { "type": "number" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["id", "category", "setNumber", "title", "questions"]
+    },
+    "AllAssamFreeTestResult": {
+      "title": "AllAssamFreeTestResult",
+      "description": "Student attempt entry for All Assam Free Test enabling live state-wide ranking",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "freeTestId": { "type": "string", "maxLength": 128 },
+        "category": { "type": "string", "maxLength": 60 },
+        "setNumber": { "type": "number" },
+        "testTitle": { "type": "string", "maxLength": 200 },
+        "studentName": { "type": "string", "maxLength": 120 },
+        "studentPhone": { "type": "string", "maxLength": 24 },
+        "district": { "type": "string", "maxLength": 80 },
+        "userId": { "type": "string", "maxLength": 128 },
+        "score": { "type": "number" },
+        "maxScore": { "type": "number" },
+        "totalQuestions": { "type": "number" },
+        "correct": { "type": "number" },
+        "wrong": { "type": "number" },
+        "unanswered": { "type": "number" },
+        "accuracy": { "type": "number" },
+        "timeTakenSeconds": { "type": "number" },
+        "createdAt": { "type": "number" },
+        "dateLabel": { "type": "string", "maxLength": 40 }
+      },
+      "required": ["id", "freeTestId", "category", "setNumber", "studentName", "score", "totalQuestions"]
+    },
+    "StudentAccount": {
+      "title": "StudentAccount",
+      "description": "Canonical Gmail-bound student account storing UID, authorized single device, subscription validity, and block status",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 160, "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$" },
+        "uid": { "type": "string", "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 120 },
+        "phone": { "type": "string", "maxLength": 24 },
+        "targetExam": { "type": "string", "maxLength": 120 },
+        "role": { "type": "string", "enum": ["student", "admin"] },
+        "blocked": { "type": "boolean" },
+        "deviceEpoch": { "type": "number" },
+        "authorizedDevice": { "type": "object" },
+        "subscription": { "type": "object" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["email", "role", "blocked", "subscription"]
+    },
+    "PaymentRequest": {
+      "title": "PaymentRequest",
+      "description": "Manual UPI (Google Pay / PhonePe) payment submission awaiting Owner verification before subscription activation",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 160 },
+        "uid": { "type": "string", "maxLength": 128 },
+        "planId": { "type": "string", "enum": ["1_month", "3_months", "6_months", "1_year", "lifetime"] },
+        "amountInr": { "type": "number" },
+        "paymentMethod": { "type": "string", "enum": ["gpay", "phonepe", "upi", "bank_transfer"] },
+        "transactionRef": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "activationApplied": { "type": "boolean" },
+        "submittedAt": { "type": "number" }
+      },
+      "required": ["id", "email", "planId", "amountInr", "transactionRef", "status", "activationApplied"]
+    },
+    "DeviceChangeRequest": {
+      "title": "DeviceChangeRequest",
+      "description": "Student request to transfer Gmail account access to a new device requiring explicit Owner approval",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 160 },
+        "uid": { "type": "string", "maxLength": 128 },
+        "requestedDeviceId": { "type": "string", "maxLength": 128 },
+        "requestedDeviceName": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "requestedAt": { "type": "number" }
+      },
+      "required": ["id", "email", "requestedDeviceId", "status", "requestedAt"]
+    },
+    "SubscriptionConfig": {
+      "title": "SubscriptionConfig",
+      "description": "Owner-editable subscription plans, GPay/PhonePe QR details, bank info, and WhatsApp helpline settings",
+      "type": "object",
+      "properties": {
+        "plans": { "type": "array" },
+        "upiId": { "type": "string", "maxLength": 120 },
+        "whatsappNumber": { "type": "string", "maxLength": 24 },
+        "supportInstructions": { "type": "string", "maxLength": 1000 },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["plans", "upiId", "updatedAt"]
+    },
+    "ActivityLog": {
+      "title": "ActivityLog",
+      "description": "Immutable Owner audit log of subscription changes, payment approvals, and device authorization transfers",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "type": { "type": "string", "maxLength": 60 },
+        "email": { "type": "string", "maxLength": 160 },
+        "actorEmail": { "type": "string", "maxLength": 160 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "timestamp": { "type": "number" }
+      },
+      "required": ["id", "type", "email", "actorEmail", "summary", "timestamp"]
+    },
+    "TrashedQuestion": {
+      "title": "TrashedQuestion",
+      "description": "Archived deleted question retained for safe 1-click Owner restoration",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "category": { "type": "string", "maxLength": 60 },
+        "deletedAt": { "type": "number" },
+        "deletedBy": { "type": "string", "maxLength": 160 },
+        "reason": { "type": "string", "maxLength": 240 },
+        "question": { "type": "object" }
+      },
+      "required": ["id", "category", "deletedAt", "question"]
+    },
+    "DbMigration": {
+      "title": "DbMigration",
+      "description": "Version-tracked non-destructive database migration state",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "version": { "type": "number" },
+        "name": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 400 },
+        "appliedAt": { "type": "number" },
+        "preBackupFilename": { "type": "string", "maxLength": 200 },
+        "status": { "type": "string", "enum": ["applied", "skipped", "failed"] },
+        "details": { "type": "string", "maxLength": 500 }
+      },
+      "required": ["id", "version", "name", "appliedAt", "status"]
+    },
+    "SystemSnapshot": {
+      "title": "SystemSnapshot",
+      "description": "Pre-update and pre-migration snapshot metadata for safe rollback verification",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "filename": { "type": "string", "maxLength": 200 },
+        "reason": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "number" },
+        "schemaVersion": { "type": "number" },
+        "appVersion": { "type": "string", "maxLength": 40 },
+        "counts": { "type": "object" },
+        "sizeBytes": { "type": "number" }
+      },
+      "required": ["id", "filename", "createdAt", "schemaVersion"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/StudentProfile"
+      },
+      "description": "Stores student user profile data, target exams, and subscription details"
+    },
+    "/questions/{questionId}": {
+      "schema": {
+        "$ref": "#/entities/Question"
+      },
+      "description": "Stores bilingual exam questions managed securely by Modan Morang"
+    },
+    "/admins/{adminId}": {
+      "schema": {
+        "$ref": "#/entities/Admin"
+      },
+      "description": "Trusted admin collection to verify admin authorization"
+    },
+    "/orders/{orderId}": {
+      "schema": {
+        "$ref": "#/entities/SubscriptionOrder"
+      },
+      "description": "Stores Google Play Billing and UPI order records"
+    },
+    "/backups/{backupId}": {
+      "schema": {
+        "$ref": "#/entities/QuestionBackup"
+      },
+      "description": "Stores automatic and manual question backup snapshots"
+    },
+    "/settings/{docId}": {
+      "schema": {
+        "$ref": "#/entities/ExamSettings"
+      },
+      "description": "Stores persistent exam settings and section-wise markings"
+    },
+    "/results/{resultId}": {
+      "schema": {
+        "$ref": "#/entities/TestResult"
+      },
+      "description": "Stores independent per-category mock test results and scoreboards"
+    },
+    "/daily_tests/{testDocId}": {
+      "schema": {
+        "$ref": "#/entities/DailyTestSet"
+      },
+      "description": "Stores all 500+ bilingual daily AI test sets permanently without auto-deletion"
+    },
+    "/daily_results/{resultId}": {
+      "schema": {
+        "$ref": "#/entities/DailyTestResult"
+      },
+      "description": "Stores student attempts and scores for daily bilingual AI tests"
+    },
+    "/ai_mock_patterns/{patternId}": {
+      "schema": {
+        "$ref": "#/entities/AutoMockPattern"
+      },
+      "description": "Stores analyzed PDF exam patterns for AI automatic mock test generation"
+    },
+    "/ai_mock_tests/{testDocId}": {
+      "schema": {
+        "$ref": "#/entities/AutoMockTestPaper"
+      },
+      "description": "Stores sequential progressive-difficulty bilingual complete mock papers"
+    },
+    "/ai_mock_results/{resultId}": {
+      "schema": {
+        "$ref": "#/entities/AutoMockResult"
+      },
+      "description": "Stores student attempts and scores for AI automatic mock tests"
+    },
+    "/ai_provider_vault/{docId}": {
+      "schema": {
+        "$ref": "#/entities/AiProviderVault"
+      },
+      "description": "Stores server-encrypted AES-256-GCM AI provider vault blobs for automatic recovery across restarts and redeployments"
+    },
+    "/all_assam_free_tests/{testId}": {
+      "schema": {
+        "$ref": "#/entities/AllAssamFreeTestSet"
+      },
+      "description": "Stores All Assam Free Test sets across SI, Constable, ADRE, and Assam TET without paywall locks"
+    },
+    "/all_assam_free_results/{resultId}": {
+      "schema": {
+        "$ref": "#/entities/AllAssamFreeTestResult"
+      },
+      "description": "Stores student attempts for All Assam Free Tests for live rank calculation"
+    },
+    "/student_accounts/{emailKey}": {
+      "schema": {
+        "$ref": "#/entities/StudentAccount"
+      },
+      "description": "Canonical Gmail-bound student accounts with one-device lock and subscription state"
+    },
+    "/payment_requests/{paymentId}": {
+      "schema": {
+        "$ref": "#/entities/PaymentRequest"
+      },
+      "description": "Manual UPI payment requests remaining pending until Owner verification"
+    },
+    "/device_change_requests/{requestId}": {
+      "schema": {
+        "$ref": "#/entities/DeviceChangeRequest"
+      },
+      "description": "Student requests to transfer account to a new device pending Owner approval"
+    },
+    "/subscription_config/{docId}": {
+      "schema": {
+        "$ref": "#/entities/SubscriptionConfig"
+      },
+      "description": "Owner-managed subscription plans, UPI/bank details, QR metadata, and WhatsApp helpline config"
+    },
+    "/activity_logs/{logId}": {
+      "schema": {
+        "$ref": "#/entities/ActivityLog"
+      },
+      "description": "Audit log of Owner and security events"
+    },
+    "/deleted_questions_trash/{questionId}": {
+      "schema": {
+        "$ref": "#/entities/TrashedQuestion"
+      },
+      "description": "Recoverable deleted individual questions archived before deletion"
+    },
+    "/system_migrations/{migrationId}": {
+      "schema": {
+        "$ref": "#/entities/DbMigration"
+      },
+      "description": "Version-tracked non-destructive database migration ledger"
+    },
+    "/system_snapshots/{snapshotId}": {
+      "schema": {
+        "$ref": "#/entities/SystemSnapshot"
+      },
+      "description": "Full pre-update backup snapshot registry"
+    }
+  }
+}

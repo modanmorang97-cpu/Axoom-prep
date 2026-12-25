@@ -1,0 +1,31 @@
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+!.env.example
+backups_audit/
+
+# Sensitive & runtime-only data (NEVER commit to GitHub; files remain safe locally)
+data/.session_secret
+data/ai_provider_config.json
+data/server_admin_config.json
+data/subscription_accounts.json
+data/subscription_activity_logs.json
+data/payment_proofs/
+data/payment_qrs/
+data/ocr_cache/
+data/backups/
+data/firestore_quota_pause.json
+data/server_ai_quota.json
+data/*.backup.json
+
+# Large / internal / temporary files (remain safe locally; excluded for fast GitHub sync)
+# Note: server/localOcr.ts loads OCR data from node_modules/@tesseract.js-data/eng automatically
+eng.traineddata
+.aistudio/
+*.zip
+*.tmp
+

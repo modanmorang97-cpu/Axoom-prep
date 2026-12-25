@@ -1,0 +1,32 @@
+# Render Blueprint for Axom Prep (Free Web Service — $0/month, no credit card required)
+# NOTE: No secrets are stored here. Fill env vars marked `sync: false` in the Render Dashboard.
+services:
+  - type: web
+    name: axom-prep
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22.24.0
+      - key: OWNER_ADMIN_EMAIL
+        value: modanmorang97@gmail.com
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: TOKENREX_API_KEY
+        sync: false
+      - key: TOKENREX_MODEL
+        value: gpt-5-mini
+      - key: AI_ACTIVE_PROVIDER
+        value: tokenrex
+      - key: OWNER_ADMIN_PIN
+        sync: false
+      - key: AXOM_SESSION_SECRET
+        sync: false
+      - key: AI_VAULT_SECRET
+        sync: false
